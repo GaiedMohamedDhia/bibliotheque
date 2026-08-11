@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="title">
+  <title id="title">Logo Bibliothèque</title>
+  <defs><linearGradient id="g" x1="5" y1="5" x2="43" y2="43"><stop stop-color="#37b9db"/><stop offset="1" stop-color="#6868e8"/></linearGradient></defs>
+  <rect x="2" y="2" width="44" height="44" rx="13" fill="#111a31"/>
+  <path d="M10 14.5c5-1.8 9.7-.8 14 2.8v18c-4.3-3.6-9-4.6-14-2.8v-18Zm28 0c-5-1.8-9.7-.8-14 2.8v18c4.3-3.6 9-4.6 14-2.8v-18Z" fill="none" stroke="url(#g)" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M16 20h4.5M16 25h4.5M27.5 20H32M27.5 25H32" stroke="#eef6ff" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <title>{% block title %}Bibliothèque{% endblock %}</title>
+  <script>document.documentElement.dataset.theme=localStorage.getItem('bibliotheque-theme')||'light'</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+      <a class="brand" href="{{ url_for('index') }}"><img class="brand-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt=""><span><strong>Bibliothèque</strong><small>Library Management</small></span></a>
+      <nav class="side-nav">
+        <span class="nav-label">Vue d’ensemble</span>
+        <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}"><i data-lucide="layout-dashboard"></i><span>Tableau de bord</span></a>
+        <span class="nav-label">Catalogue</span>
+        <a href="{{ url_for('livres_list') }}" class="{% if request.endpoint and request.endpoint.startswith('livres') %}active{% endif %}"><i data-lucide="book-open"></i><span>Livres</span></a>
+        <a href="{{ url_for('auteurs_list') }}" class="{% if request.endpoint and request.endpoint.startswith('auteurs') %}active{% endif %}"><i data-lucide="pen-tool"></i><span>Auteurs</span></a>
+        <a href="{{ url_for('adherents_list') }}" class="{% if request.endpoint and request.endpoint.startswith('adherents') %}active{% endif %}"><i data-lucide="users"></i><span>Adhérents</span></a>
+        <span class="nav-label">Circulation</span>
+        <a href="{{ url_for('emprunts_list') }}" class="{% if request.endpoint in ['emprunts_list','emprunts_borrow','emprunts_borrowers'] %}active{% endif %}"><i data-lucide="arrow-right-left"></i><span>Emprunts</span></a>
+        <a href="{{ url_for('emprunts_return') }}" class="{% if request.endpoint == 'emprunts_return' %}active{% endif %}"><i data-lucide="undo-2"></i><span>Retours</span></a>
+        <a href="{{ url_for('emprunts_overdue') }}" class="{% if request.endpoint in ['emprunts_overdue','emprunts_unreturned'] %}active{% endif %}"><i data-lucide="clock-alert"></i><span>Retards</span></a>
+        <span class="nav-label">Analyse</span>
+        <a href="{{ url_for('statistiques') }}" class="{% if request.endpoint == 'statistiques' %}active{% endif %}" title="Ouvrir les statistiques"><i data-lucide="chart-no-axes-combined"></i><span>Statistiques</span></a>
+      </nav>
+      <div class="sidebar-foot"><span class="status-dot"></span><span><strong>Système opérationnel</strong><small>Bibliothèque 2026</small></span></div>
+    </aside>
+    <div class="backdrop" data-sidebar-close></div>
+    <section class="workspace">
+      <header class="topbar">
+        <button class="icon-btn menu-toggle" data-sidebar-toggle aria-label="Ouvrir le menu"><i data-lucide="menu"></i></button>
+        <div class="topbar-context"><small>Espace de gestion</small><strong>{% block page_name %}Tableau de bord{% endblock %}</strong></div>
+        <div class="topbar-actions"><span class="today" id="current-date"></span><button class="icon-btn" data-theme-toggle aria-label="Changer de thème"><i class="theme-sun" data-lucide="sun"></i><i class="theme-moon" data-lucide="moon"></i></button></div>
+      </header>
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="toast-stack" aria-live="polite">{% for category,message in messages %}<div class="toast toast-{{ 'danger' if category == 'error' else category }}"><i data-lucide="{{ 'circle-check' if category == 'success' else 'circle-alert' }}"></i><span>{{ message }}</span><button data-toast-close aria-label="Fermer"><i data-lucide="x"></i></button></div>{% endfor %}</div>{% endif %}{% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+    </section>
+  </div>
+  <dialog id="confirm-dialog" class="confirm-dialog"><form method="dialog"><span class="dialog-icon"><i data-lucide="trash-2"></i></span><h2>Confirmer la suppression</h2><p id="confirm-message">Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.</p><div class="dialog-actions"><button value="cancel" class="btn btn-secondary">Annuler</button><button value="confirm" class="btn btn-danger">Supprimer</button></div></form></dialog>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

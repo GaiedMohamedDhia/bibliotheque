@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Statistiques · Bibliothèque{% endblock %}
+{% block page_name %}Statistiques{% endblock %}
+
+{% block content %}
+<div class="page-header"><div><span class="eyebrow">Analyse</span><h1>Statistiques</h1><p>Les indicateurs sont calculés automatiquement à partir des données MySQL.</p></div></div>
+
+<section class="stats-kpi-grid">
+{% for key,label,icon in [('livres','Total des livres','book-open'),('adherents','Adhérents','users'),('auteurs','Auteurs','pen-tool'),('en_cours','Emprunts en cours','arrow-right-left'),('retournes','Livres retournés','circle-check'),('non_retournes','Non retournés','undo-2'),('retards','Retards','clock-alert')] %}
+<article class="metric-card {% if key == 'retards' and counters[key] %}metric-alert{% endif %}"><span class="metric-icon"><i data-lucide="{{ icon }}"></i></span><div><span>{{ label }}</span><strong class="counter" data-count="{{ counters[key] }}">0</strong><small>Données actuelles</small></div></article>
+{% endfor %}
+</section>
+
+{% if chart_data['livres']['values'] or chart_data['classes']['values'] %}
+<div class="required-chart-grid">
+  <section class="stat-card chart-card-large">
+    <div class="chart-heading"><div><span class="eyebrow">Catalogue</span><h2>Livres les plus empruntés</h2><p>Top 5 établi à partir de l’historique réel des emprunts.</p></div><span class="badge badge-info">Top 5</span></div>
+    {% if chart_data['livres']['values'] %}<div class="chart-box chart-box-large"><canvas id="chartBooks" role="img" aria-label="Histogramme des livres les plus empruntés"></canvas></div>{% else %}<div class="empty-state compact"><i data-lucide="bar-chart-3"></i><p>Aucun emprunt de livre enregistré.</p></div>{% endif %}
+  </section>
+
+  <section class="stat-card chart-card-large">
+    <div class="chart-heading"><div><span class="eyebrow">Adhérents</span><h2>Emprunts par classe</h2><p>Nombre total d’emprunts réalisés par les adhérents de chaque classe.</p></div><span class="badge badge-info">Toutes périodes</span></div>
+    {% if chart_data['classes']['values'] %}<div class="chart-box chart-box-large"><canvas id="chartClasses" role="img" aria-label="Histogramme des emprunts par classe"></canvas></div>{% else %}<div class="empty-state compact"><i data-lucide="school"></i><p>Aucune donnée d’emprunt par classe disponible.</p></div>{% endif %}
+  </section>
+</div>
+<div class="analytics-grid">
+  {% if chart_data['availability']['values']|sum > 0 %}<section class="stat-card"><div class="chart-heading"><div><span class="eyebrow">Catalogue</span><h2>Disponibilité des livres</h2><p>Livres disponibles et actuellement empruntés.</p></div></div><div class="chart-box chart-box-medium"><canvas id="chartAvailability" role="img" aria-label="Livres disponibles et empruntés"></canvas></div></section>{% endif %}
+  {% if chart_data['returns']['values']|sum > 0 %}<section class="stat-card"><div class="chart-heading"><div><span class="eyebrow">Circulation</span><h2>Retours des emprunts</h2><p>Emprunts retournés et encore ouverts.</p></div></div><div class="chart-box chart-box-medium"><canvas id="chartReturns" role="img" aria-label="Emprunts retournés et non retournés"></canvas></div></section>{% endif %}
+  {% if chart_data['monthly']['values'] %}<section class="stat-card wide"><div class="chart-heading"><div><span class="eyebrow">Tendance</span><h2>Évolution des emprunts</h2><p>Nombre d’emprunts enregistrés par mois.</p></div></div><div class="chart-box chart-box-medium"><canvas id="chartMonthly" role="img" aria-label="Évolution mensuelle des emprunts"></canvas></div></section>{% endif %}
+</div>
+{% else %}
+<div class="empty-state"><i data-lucide="chart-no-axes-combined"></i><h3>Aucune donnée statistique disponible.</h3><p>Les histogrammes apparaîtront automatiquement après le premier emprunt.</p></div>
+{% endif %}
+
+<script id="statistics-data" type="application/json">{{ chart_data|tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
+{% if chart_data['livres']['values'] or chart_data['classes']['values'] %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('statistics-data').textContent);
+  let charts = [];
+  const makeOptions = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 700, easing: 'easeOutQuart' },
+      interaction: { intersect: false, mode: 'index' },
+      plugins: { legend: { display: false }, tooltip: { displayColors: false } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: dark ? '#98a3b7' : '#697386', maxRotation: 25, minRotation: 0 } },
+        y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1, color: dark ? '#98a3b7' : '#697386' }, grid: { color: dark ? 'rgba(255,255,255,.08)' : 'rgba(20,30,50,.07)' }, border: { display: false } }
+      }
+    };
+  };
+  const draw = () => {
+    charts.forEach(chart => chart.destroy()); charts = [];
+    const options = makeOptions();
+    const books = document.getElementById('chartBooks');
+    const classes = document.getElementById('chartClasses');
+    const availability = document.getElementById('chartAvailability');
+    const returns = document.getElementById('chartReturns');
+    const monthly = document.getElementById('chartMonthly');
+    if (books) charts.push(new Chart(books, { type: 'bar', data: { labels: data.livres.labels, datasets: [{ data: data.livres.values, backgroundColor: '#6666df', hoverBackgroundColor: '#7d7deb', borderRadius: 7, borderSkipped: false }] }, options }));
+    if (classes) charts.push(new Chart(classes, { type: 'bar', data: { labels: data.classes.labels, datasets: [{ data: data.classes.values, backgroundColor: '#42aa83', hoverBackgroundColor: '#55bd95', borderRadius: 7, borderSkipped: false }] }, options }));
+    const doughnutOptions = { responsive: true, maintainAspectRatio: false, animation: { duration: 700 }, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18, color: document.documentElement.dataset.theme === 'dark' ? '#98a3b7' : '#697386' } } } };
+    if (availability) charts.push(new Chart(availability, { type: 'doughnut', data: { labels: data.availability.labels, datasets: [{ data: data.availability.values, backgroundColor: ['#42aa83','#6666df'], borderWidth: 0, spacing: 3 }] }, options: doughnutOptions }));
+    if (returns) charts.push(new Chart(returns, { type: 'doughnut', data: { labels: data.returns.labels, datasets: [{ data: data.returns.values, backgroundColor: ['#42aa83','#dd8a2e'], borderWidth: 0, spacing: 3 }] }, options: doughnutOptions }));
+    if (monthly) charts.push(new Chart(monthly, { type: 'line', data: { labels: data.monthly.labels, datasets: [{ data: data.monthly.values, borderColor: '#6666df', backgroundColor: 'rgba(102,102,223,.12)', fill: true, tension: .35, pointRadius: 3 }] }, options }));
+  };
+  draw();
+  document.addEventListener('themechange', draw);
+  document.querySelectorAll('.counter').forEach(el => { const end = Number(el.dataset.count), start = performance.now(); const tick = now => { el.textContent = Math.round(end * Math.min((now - start) / 500, 1)); if (now - start < 500) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+})();
+</script>
+{% endif %}
+{% endblock %}
